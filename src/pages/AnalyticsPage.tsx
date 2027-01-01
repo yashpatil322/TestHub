@@ -3,7 +3,8 @@ import { useAuth } from '../lib/auth-context'
 import { getAnalytics, getRecommendations, getMistakes, type AnalyticsData, type Recommendation, type Mistake } from '../lib/api'
 
 export function AnalyticsPage() {
-  const { user } = useAuth()
+  const { user, session } = useAuth()
+  const token = session?.access_token
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [mistakes, setMistakes] = useState<Mistake[]>([])
@@ -19,9 +20,9 @@ export function AnalyticsPage() {
 
       try {
         const [analyticsData, recsData, mistakesData] = await Promise.all([
-          getAnalytics(),
-          getRecommendations(),
-          getMistakes({ reviewed: false, limit: 20 })
+          getAnalytics(token),
+          getRecommendations(token),
+          getMistakes({ reviewed: false, limit: 20 }, token)
         ])
 
         setAnalytics(analyticsData)
@@ -35,7 +36,7 @@ export function AnalyticsPage() {
     }
 
     loadData()
-  }, [user])
+  }, [user, token])
 
   if (!user) {
     return (

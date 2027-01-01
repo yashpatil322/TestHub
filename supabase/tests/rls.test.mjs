@@ -1,6 +1,7 @@
 // Local RLS/migration tests on a real embedded Postgres (real binaries, local port, trust auth).
-// Applies shim -> 0001 -> 0002 -> 0003 -> 0004 -> grants, seeds synthetic fixtures, then exercises the
-// policy + RPC surface as anon, student A, student B, reviewer and admin.
+// Applies shim -> 0001 -> 0002 -> 0003 -> 0004 -> 0005 -> 0006 -> 0007 -> 0008 -> grants,
+// seeds synthetic fixtures, then exercises the policy + RPC surface as anon, student A,
+// student B, reviewer and admin.
 // This validates the migration as it exists in the repo; it does NOT touch any remote project.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -76,6 +77,7 @@ test.before(async () => {
   await sql(path.join(migDir, '0005_licence_registry_and_fingerprints.sql'))
   await sql(path.join(migDir, '0006_analytics_and_recommendations.sql'))
   await sql(path.join(migDir, '0007_audit_trails_and_hardening.sql'))
+  await sql(path.join(migDir, '0008_analytics_recommendations_mistakes.sql'))
   await sql(path.join(shDir, 'grants.sql'))
   // Synthetic fixtures (never real extracted data).
   await adminPool.query(`
@@ -117,6 +119,19 @@ test.before(async () => {
         score = 2,
         max_score = 2
     where attempt_id = 'a0000000-0000-0000-0000-000000000001'::uuid;
+
+    -- Analytics fixtures: one live recommendation + one expired for A, one for B; one mistake for A.
+    insert into public.recommendations(user_id, rec_type, topic_slug, subject, difficulty, reason, priority, sample_size, confidence)
+    values ('${STUDENT_A}', 'practice', 'kinematics', 'Physics', 2, 'Synthetic: low accuracy on kinematics', 8, 12, 'medium'),
+           ('${STUDENT_A}', 'revision', 'physical', 'Chemistry', 3, 'Synthetic: expired recommendation', 9, 5, 'low'),
+           ('${STUDENT_B}', 'practice', 'kinematics', 'Physics', 1, 'Synthetic: recommendation for B only', 7, 3, 'low');
+    update public.recommendations set expires_at = now() - interval '1 day' where reason = 'Synthetic: expired recommendation';
+    insert into public.mistake_notebook(user_id, question_id, attempt_id, student_response, correct_answer, time_spent_seconds, reviewed)
+    values ('${STUDENT_A}', 'q_promoted', 'a0000000-0000-0000-0000-000000000001'::uuid, 'A', 'B', 42, false);
+
+    -- Weak-topic history for A: 6 questions, 0.5 accuracy on kinematics -> weak (drives use_weak_topics).
+    insert into public.topic_mastery(user_id, topic_slug, subject, total_questions, correct_questions, incorrect_questions, accuracy, mastery_score)
+    values ('${STUDENT_A}', 'kinematics', 'Physics', 6, 3, 3, 0.5, 0.4);
   `)
 })
 
@@ -419,5 +434,130 @@ test('review_summary: reviewer-only; shape matches UI contract', async () => {
     }
     assert.ok(out.keys_verified >= 2) // q_promoted + q_staged both verified by suite end
     assert.ok(out.audit_entries >= 1) // reviewer RPC edits wrote audit rows
+  })
+})
+
+// ---------- 8. Analytics & recommendations (0008) ----------
+test('get_analytics_summary: anon rejected; own submitted stats only', async () => {
+  await as(null, 'anon', async (c) => {
+    await assert.rejects(() => c.query('select public.get_analytics_summary()'), /permission denied/)
+  })
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    const r = await c.query('select public.get_analytics_summary() as out')
+    const out = r.rows[0].out
+    assert.ok(out.total_attempts >= 1)
+    assert.ok(out.total_questions >= 1)
+    assert.ok(Number(out.total_score) >= 2)
+    assert.ok(Array.isArray(out.weak_topics))
+    assert.ok(Array.isArray(out.recent_attempts) && out.recent_attempts.length >= 1)
+    assert.equal(typeof out.mistakes_awaiting_review, 'number')
+  })
+  await as(STUDENT_B, 'authenticated', async (c) => {
+    const out = (await c.query('select public.get_analytics_summary() as out')).rows[0].out
+    assert.equal(out.total_attempts, 0)
+    assert.equal(out.total_questions, 0)
+  })
+})
+
+test('get_recommendations: own live rows only; expired and other students excluded', async () => {
+  await as(null, 'anon', async (c) => {
+    await assert.rejects(() => c.query('select public.get_recommendations()'), /permission denied/)
+  })
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    const r = await c.query('select public.get_recommendations() as out')
+    const out = r.rows[0].out
+    assert.ok(Array.isArray(out))
+    // A has one live (kinematics, priority 8) + one expired (excluded). B's row must not appear.
+    assert.equal(out.length, 1)
+    assert.equal(out[0].topic_slug, 'kinematics')
+    assert.equal(out[0].rec_type, 'practice')
+    assert.equal(out[0].reason.includes('Synthetic'), true)
+  })
+  await as(STUDENT_B, 'authenticated', async (c) => {
+    const out = (await c.query('select public.get_recommendations() as out')).rows[0].out
+    assert.equal(out.length, 1)
+    assert.equal(out[0].difficulty, 1)
+  })
+})
+
+test('get_mistakes: own rows only; limit/reviewed filter honoured', async () => {
+  await as(null, 'anon', async (c) => {
+    await assert.rejects(() => c.query('select public.get_mistakes(null, 10)'), /permission denied/)
+  })
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    const out = (await c.query('select public.get_mistakes(null, 10) as out')).rows[0].out
+    assert.ok(Array.isArray(out) && out.length >= 1)
+    assert.equal(out[0].question_id, 'q_promoted')
+    assert.equal(out[0].student_response, 'A')
+    // Own mistake rows carry the correct answer for revision.
+    assert.equal(out[0].correct_answer, 'B')
+    // reviewed=false filter returns the pending row...
+    const pending = (await c.query('select public.get_mistakes(false, 10) as out')).rows[0].out
+    assert.equal(pending.length, 1)
+    // ...reviewed=true returns none yet.
+    const done = (await c.query('select public.get_mistakes(true, 10) as out')).rows[0].out
+    assert.equal(done.length, 0)
+    // Invalid limit rejected.
+    await assert.rejects(() => c.query('select public.get_mistakes(null, 0)'), /limit must be between 1 and 200/)
+  })
+  await as(STUDENT_B, 'authenticated', async (c) => {
+    const out = (await c.query('select public.get_mistakes(null, 10) as out')).rows[0].out
+    assert.equal(out.length, 0)
+  })
+})
+
+test('mark_mistake_reviewed: own row only; other student cannot touch it', async () => {
+  await as(STUDENT_B, 'authenticated', async (c) => {
+    await assert.rejects(
+      () => c.query("select public.mark_mistake_reviewed('q_promoted', 'a0000000-0000-0000-0000-000000000001'::uuid, true)"),
+      /mistake not found/
+    )
+  })
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    const out = (await c.query("select public.mark_mistake_reviewed('q_promoted', 'a0000000-0000-0000-0000-000000000001'::uuid, true) as out")).rows[0].out
+    assert.equal(out.ok, true)
+    assert.equal(out.reviewed, true)
+    // It now shows as reviewed.
+    const pending = (await c.query('select public.get_mistakes(false, 10) as out')).rows[0].out
+    assert.equal(pending.length, 0)
+    // Un-review to keep the fixture state consistent for other tests.
+    await c.query("select public.mark_mistake_reviewed('q_promoted', 'a0000000-0000-0000-0000-000000000001'::uuid, false)")
+  })
+})
+
+test('generate_test: creates a real attempts row with JSONB question_ids; no answer leakage', async () => {
+  await as(null, 'anon', async (c) => {
+    await assert.rejects(() => c.query("select public.generate_test('chapter', null, null, null, 5, 30, false)"), /permission denied/)
+  })
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    const out = (await c.query("select public.generate_test('chapter', array['Physics'], null, null, 5, 30, false) as out")).rows[0].out
+    assert.ok(out.attempt_id)
+    assert.equal(out.mode, 'chapter')
+    assert.ok(Array.isArray(out.question_ids) && out.question_ids.length >= 1)
+    assert.equal(out.question_ids.length, out.question_count)
+    assert.equal(out.time_limit_minutes, 30)
+    assert.ok(Number(out.max_score) >= 2)
+    assert.equal(JSON.stringify(out).includes('answer'), false)
+    // The attempt row exists and is in_progress in the attempts table (JSONB round-trip).
+    const row = await c.query('select question_ids, mode, status, time_limit_seconds from public.attempts where attempt_id = $1', [out.attempt_id])
+    assert.equal(row.rows[0].status, 'in_progress')
+    assert.equal(row.rows[0].time_limit_seconds, 30 * 60)
+    const ids = row.rows[0].question_ids
+    assert.ok(Array.isArray(ids))
+    assert.deepEqual(ids.slice().sort(), out.question_ids.slice().sort())
+    // Invalid inputs rejected.
+    await assert.rejects(() => c.query("select public.generate_test('mock', null, null, null, 5, 30, false)"), /invalid test_type/)
+    await assert.rejects(() => c.query("select public.generate_test('chapter', null, null, null, 2, 30, false)"), /question_count must be between 5 and 200/)
+  })
+})
+
+test('generate_test weak_topics: selects the weak-topic questions only (seeded mastery)', async () => {
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    const out = (await c.query("select public.generate_test('weak_topics', null, null, null, 5, 20, true) as out")).rows[0].out
+    assert.equal(out.mode, 'sectional')
+    assert.ok(out.question_ids.length >= 1)
+    // Every selected question must be in the kinematics topic (A's seeded weak topic).
+    const q = await c.query('select distinct topic_slug from public.questions where question_id = any($1)', [out.question_ids])
+    assert.deepEqual(q.rows.map(r => r.topic_slug), ['kinematics'])
   })
 })

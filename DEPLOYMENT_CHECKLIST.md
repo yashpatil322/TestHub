@@ -3,8 +3,8 @@
 ## ✅ Completed
 
 ### 1. Database & Security
-- ✅ 8 migrations applied (0001-0007 + grants)
-- ✅ RLS policies enforced (22/22 tests passing)
+- ✅ 9 migrations apply clean on fresh Postgres (`apply-migrations.mjs`); RLS suite **28/28** (includes 0008 student-facing RPCs)
+- ⚠️ **"8 migrations applied" was never verified against the live project** — read-only probe shows 0005-0008 are NOT applied live (`PGRST205/202`); see [MIGRATION_STATUS.md](MIGRATION_STATUS.md)
 - ✅ Auth integration (Supabase Auth)
 - ✅ Real Postgres testing environment
 
@@ -188,9 +188,9 @@ testhub/
 │   └── components/
 │       └── BulkReview.tsx       # Admin review UI
 ├── supabase/
-│   ├── migrations/              # 8 migrations
+│   ├── migrations/              # 0001-0008 + grants
 │   └── tests/
-│       └── rls.test.mjs        # 22/22 passing
+│       └── rls.test.mjs        # 28/28 passing
 ├── INGESTION_SUMMARY.md
 ├── DEPLOYMENT_CHECKLIST.md      # This file
 └── .env                         # Supabase credentials
@@ -199,6 +199,12 @@ testhub/
 ---
 
 ## 🎯 Next Immediate Steps
+
+0. **Apply pending migrations to the live Supabase project** (blocked on credentials)
+   - Live project currently has only through 0004 applied (read-only probe).
+   - `SUPABASE_SERVICE_ROLE_KEY` is empty in `.env`; no Supabase CLI linked.
+   - Either set the service-role key (server-side only, never `VITE_`) and run 0005 → 0008 in order, or paste those four files into the dashboard SQL Editor in order.
+   - Re-probe after apply with the read-only checks in [MIGRATION_STATUS.md](MIGRATION_STATUS.md).
 
 1. **Upload Chemistry questions** (10 minutes)
    ```bash

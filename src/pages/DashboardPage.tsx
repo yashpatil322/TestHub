@@ -3,7 +3,8 @@ import { useAuth } from '../lib/auth-context'
 import { api, type AnalyticsData, type Recommendation } from '../lib/api'
 
 export function DashboardPage() {
-  const { user, loading } = useAuth()
+  const { user, loading, session } = useAuth()
+  const token = session?.access_token
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -13,8 +14,8 @@ export function DashboardPage() {
     let cancelled = false
 
     Promise.all([
-      api.getAnalytics(),
-      api.getRecommendations(),
+      api.getAnalytics(token),
+      api.getRecommendations(token),
     ])
       .then(([analyticsData, recsData]) => {
         if (!cancelled) {
@@ -27,7 +28,7 @@ export function DashboardPage() {
       })
 
     return () => { cancelled = true }
-  }, [user])
+  }, [user, token])
 
   if (loading) {
     return (

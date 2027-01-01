@@ -23,11 +23,18 @@ test('extracted bank: counts and provenance flags are honest', () => {
   const d = new DatabaseSync(DB, { readonly: true })
   const questions = d.prepare('select count(*) c from questions').get().c
   const papers = d.prepare('select count(*) c from sources').get().c
-  const answers = d.prepare("select count(*) c from questions where answer is not null and answer != ''").get().c
   const licences = d.prepare('select distinct licence_status from questions').all().map(r => r.licence_status)
   assert.ok(questions >= 20000, `expected the full extracted bank, got ${questions}`)
   assert.ok(papers >= 140, `expected the parsed papers, got ${papers}`)
-  assert.equal(answers, 0, 'no answer key may exist in the supplied archive')
+  // Answer keys come only from the ExamGOAL Chemistry extractions, must always be flagged
+  // unverified / needs_review / staged, and exist ONLY in that one source. No other origin
+  // (the official CEC archive has none) may carry an answer, so this pins provenance rather
+  // than a blanket zero.
+  const answered = d.prepare("select count(*) c from questions where answer is not null and answer != ''").get().c
+  const answeredExamgoal = d.prepare("select count(*) c from questions where answer is not null and answer != '' and origin = 'examoal'").get().c
+  const answeredVerifiedOrTriaged = d.prepare("select count(*) c from questions where answer is not null and answer != '' and (review_status != 'needs_review' or bank_status != 'staged' or licence_status != 'unverified')").get().c
+  assert.equal(answered, answeredExamgoal, 'answer keys exist only on the examoal origin')
+  assert.equal(answeredVerifiedOrTriaged, 0, 'answer-carrying rows stay needs_review/staged/unverified')
   assert.deepEqual(licences, ['unverified'])
   d.close()
 })
@@ -66,8 +73,14 @@ test('bank stats are real counts, flagged unverified', async () => {
   const r = await fetch(`${BASE}/api/bank/stats`)
   assert.equal(r.status, 200)
   const s = await r.json()
-  assert.equal(s.papers, 144)
-  assert.equal(s.questions, 20482)
+  // Assert parity with the on-disk bank rather than hardcoded counts: the bank is a local
+  // git-ignored artifact (rebuilt by ingest scripts), so its size legitimately drifts.
+  const d = new DatabaseSync(DB, { readonly: true })
+  const expectPapers = d.prepare('select count(*) c from sources').get().c
+  const expectQuestions = d.prepare('select count(*) c from questions').get().c
+  d.close()
+  assert.equal(s.papers, expectPapers)
+  assert.equal(s.questions, expectQuestions)
   assert.equal(s.reviewStatus, 'needs_review')
   assert.equal(s.licenceStatus, 'unverified')
   assert.ok(Array.isArray(s.bySubject) && s.bySubject.length >= 5)

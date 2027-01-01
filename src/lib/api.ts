@@ -216,6 +216,6 @@ export const api = {
     post<{ item: ReviewItem }>('/api/admin/review/verify-key', { question_id, answer, source }, token),
 
   // Student analytics and recommendations
-  getAnalytics: () => get<AnalyticsData>('/api/analytics'),
-  getRecommendations: () => get<{ recommendations: Recommendation[] }>('/api/recommendations'),
+  getAnalytics: (token?: string) => get<AnalyticsData>('/api/analytics', token ? { authorization: `Bearer ${token}` } : undefined),
+  getRecommendations: (token?: string) => get<{ recommendations: Recommendation[] }>('/api/recommendations', token ? { authorization: `Bearer ${token}` } : undefined),
 }

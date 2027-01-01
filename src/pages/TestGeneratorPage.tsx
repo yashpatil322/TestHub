@@ -12,7 +12,8 @@ const TEST_TYPES: ReadonlyArray<{ value: TestType; label: string; blurb: string 
 ]
 
 export function TestGeneratorPage() {
-  const { user } = useAuth()
+  const { user, session } = useAuth()
+  const token = session?.access_token
   const [config, setConfig] = useState<TestGenerationConfig>({
     test_type: 'chapter',
     subjects: [],
@@ -61,7 +62,7 @@ export function TestGeneratorPage() {
     setError(null)
 
     try {
-      const result = await generateTest(config)
+      const result = await generateTest(config, token)
       setGeneratedTest(result)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate test')
