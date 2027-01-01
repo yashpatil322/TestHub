@@ -1,92 +1,49 @@
-import { useState, useEffect } from 'react'
-import { AuthProvider } from './lib/auth-context'
-import { Navbar } from './components/Navbar'
-import { Hero } from './components/Hero'
-import { HowItWorks } from './components/HowItWorks'
-import { Calendar } from './components/Calendar'
-import { Pricing } from './components/Pricing'
-import { Insights } from './components/Insights'
-import { Institutes } from './components/Institutes'
-import { Counselling } from './components/Counselling'
-import { Faq } from './components/Faq'
-import { Footer } from './components/Footer'
-import { BankStatus } from './components/BankStatus'
-import { Practice } from './components/Practice'
-import { AdminReview } from './components/AdminReview'
+import { useState } from 'react'
+import { AuthProvider, useAuth } from './lib/auth-context'
 import { LoginPage } from './pages/LoginPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { PracticeMode } from './components/PracticeMode'
+import { AnalyticsDashboard } from './components/AnalyticsDashboard'
+import { AutoIngest } from './components/AutoIngest'
+import { AppShell } from './components/AppShell'
 
-function useHash(): string {
-  const [hash, setHash] = useState(() => window.location.hash)
-  useEffect(() => {
-    const onHashChange = () => setHash(window.location.hash)
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
-  return hash
-}
+type Page = 'dashboard' | 'practice' | 'analytics' | 'bank'
 
-function Router() {
-  const hash = useHash()
+function AppContent() {
+  const { user, loading } = useAuth()
+  const [currentPage, setCurrentPage] = useState<Page>('dashboard')
 
-  if (hash.startsWith('#/login')) return <LoginPage />
-  if (hash.startsWith('#/dashboard')) return <DashboardPage />
-  if (hash.startsWith('#/bank')) {
+  if (loading) {
     return (
-      <>
-        <a href="#bank-title" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
-          Skip to content
-        </a>
-        <main><BankStatus /></main>
-      </>
+      <div className="min-h-screen flex items-center justify-center bg-paper">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
+          <p className="text-ink-soft">Loading…</p>
+        </div>
+      </div>
     )
   }
-  if (hash.startsWith('#/admin')) {
-    return (
-      <>
-        <a href="#admin-title" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
-          Skip to content
-        </a>
-        <main><AdminReview /></main>
-      </>
-    )
-  }
-  if (hash.startsWith('#/practice')) {
-    return (
-      <>
-        <a href="#practice-title" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
-          Skip to content
-        </a>
-        <main><Practice /></main>
-      </>
-    )
+
+  if (!user) {
+    return <LoginPage />
   }
 
   return (
-    <>
-      <a href="#how-it-works" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
-        Skip to content
-      </a>
-      <Navbar />
-      <main>
-        <Hero />
-        <HowItWorks />
-        <Calendar />
-        <Pricing />
-        <Insights />
-        <Institutes />
-        <Counselling />
-        <Faq />
-      </main>
-      <Footer />
-    </>
+    <AppShell currentPage={currentPage} onNavigate={setCurrentPage}>
+      {currentPage === 'dashboard' && <DashboardPage />}
+      {currentPage === 'practice' && <PracticeMode subject="Chemistry" limit={20} />}
+      {currentPage === 'analytics' && <AnalyticsDashboard />}
+      {currentPage === 'bank' && <AutoIngest />}
+    </AppShell>
   )
 }
 
-export default function App() {
+function App() {
   return (
     <AuthProvider>
-      <Router />
+      <AppContent />
     </AuthProvider>
   )
 }
+
+export default App

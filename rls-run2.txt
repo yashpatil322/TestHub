@@ -1,0 +1,52 @@
+✔ anon cannot select questions at all (11676.3987ms)
+✔ student cannot select answer, raw_text or unverified columns (column grant) (113.208ms)
+✔ student sees only promoted gated question, not staged one (82.6068ms)
+✔ student cannot read sources (reviewer-only) (165.9091ms)
+✔ student cannot write questions or attempts directly (93.2011ms)
+✔ student cannot self-grant reviewer role or write role tables (197.0539ms)
+✔ start_attempt for anonymous rejected; student gets only gated question ids (171.5544ms)
+✔ student cannot start attempt when bank empty for subject (209.0057ms)
+✔ submit_attempt cross-user denied; own attempt scores from verified key (604.7976ms)
+✔ submit_attempt rejects question ids outside the attempt (196.4923ms)
+✔ promotion gate blocks in_bank without verified key; unverified staged question cannot promote (9.5151ms)
+✔ review_promote requires approved + key; reviewer can verify key then promote (192.1267ms)
+✔ non-reviewer cannot call review RPCs (89.8579ms)
+✔ reviewer raw_text update impossible; audit rows written (109.3422ms)
+✔ students cannot read audit log (reviewer-only) (68.2217ms)
+✔ join_batch requires valid code; no arbitrary self-insert (299.6276ms)
+✔ question with cleared question but unverified source stays hidden even after promote attempt (77.525ms)
+✔ handle_new_user trigger provisions a profile from auth.users metadata (334.6761ms)
+✔ consents: whitelist + granted-only insert; withdrawal allowed; other students invisible (349.707ms)
+✔ bank_stats: honest aggregate shape, works for anon (landing page) (78.8115ms)
+✖ student_dashboard: own attempts only, anonymous rejected (258.6007ms)
+✔ review_summary: reviewer-only; shape matches UI contract (190.7032ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 21
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16375.0754
+
+✖ failing tests:
+
+test at supabase\tests\rls.test.mjs:387:1
+✖ student_dashboard: own attempts only, anonymous rejected (258.6007ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 0
+  
+      at file:///C:/Users/DELL/Desktop/testhub/supabase/tests/rls.test.mjs:404:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async as (file:///C:/Users/DELL/Desktop/testhub/supabase/tests/rls.test.mjs:39:12)
+      at async TestContext.<anonymous> (file:///C:/Users/DELL/Desktop/testhub/supabase/tests/rls.test.mjs:401:3)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -308,6 +308,56 @@ export function createHandler({ env = process.env } = {}) {
       return done(404, { error: 'not_found' })
     }
 
+    // ---------- Authenticated user endpoints (analytics, mistakes, recommendations, test generation) ----------
+    if (pathname.startsWith('/api/analytics') || pathname.startsWith('/api/recommendations') || pathname.startsWith('/api/mistakes') || pathname.startsWith('/api/test/')) {
+      const who = await callerFor(env, headers)
+      if (who.error) return who.error
+      const c = who.client
+
+      // GET /api/analytics — performance analytics and topic mastery
+      if (pathname === '/api/analytics' && method === 'GET') {
+        const { data, error } = await c.rpc('get_analytics_summary')
+        if (error) return done(statusFor(error), { error: rpcError(error) })
+        return done(200, data)
+      }
+
+      // GET /api/recommendations — AI-driven study recommendations
+      if (pathname === '/api/recommendations' && method === 'GET') {
+        const { data, error } = await c.rpc('get_recommendations')
+        if (error) return done(statusFor(error), { error: rpcError(error) })
+        return done(200, { recommendations: data || [] })
+      }
+
+      // GET /api/mistakes — mistake tracking and review
+      if (pathname === '/api/mistakes' && method === 'GET') {
+        const reviewed = query.reviewed !== undefined ? query.reviewed === 'true' : null
+        const limit = Math.min(Math.max(Number(query.limit || 50) || 50, 1), 200)
+        const { data, error } = await c.rpc('get_mistakes', { p_reviewed: reviewed, p_limit: limit })
+        if (error) return done(statusFor(error), { error: rpcError(error) })
+        return done(200, { mistakes: data || [] })
+      }
+
+      // POST /api/test/generate — generate a new test/attempt
+      if (pathname === '/api/test/generate' && method === 'POST') {
+        const parsed = parseBody(body)
+        if (parsed.error) return json(parsed.error.status, parsed.error.body, cors)
+        const config = parsed.value
+        const { test_type, subjects, topics, difficulties, question_count, time_limit_minutes, use_weak_topics } = config
+
+        const { data, error } = await c.rpc('generate_test', {
+          p_test_type: test_type,
+          p_subjects: subjects || null,
+          p_topics: topics || null,
+          p_difficulties: difficulties || null,
+          p_question_count: question_count || 30,
+          p_time_limit_minutes: time_limit_minutes || 60,
+          p_use_weak_topics: use_weak_topics || false,
+        })
+        if (error) return done(statusFor(error), { error: rpcError(error) })
+        return done(200, data)
+      }
+    }
+
     return done(404, { error: 'not_found' })
   }
 }

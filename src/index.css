@@ -68,6 +68,7 @@
 }
 
 /* Question palette dot states */
+.palette-default { background: var(--color-card); color: var(--color-ink); border-color: var(--color-line); }
 .palette-answered { background: var(--color-accent); color: #fff; border-color: var(--color-accent); }
 .palette-marked { background: var(--color-warn); color: #fff; border-color: var(--color-warn); }
 .palette-current { outline: 2px solid var(--color-ink); outline-offset: 2px; }

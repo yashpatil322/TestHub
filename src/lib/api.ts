@@ -28,6 +28,95 @@ async function post<T>(path: string, body: unknown, token?: string): Promise<T> 
   return b
 }
 
+// ============================================================================
+// Analytics and recommendations
+// ============================================================================
+
+export interface AnalyticsData {
+  total_attempts: number
+  total_questions: number
+  total_score: number
+  total_time_seconds: number
+  weak_topics: Array<{
+    topic_slug: string
+    subject: string
+    accuracy: number | null
+    total_questions: number
+    mastery_score: number | null
+  }>
+  recommendations: any[]
+  mistakes_awaiting_review: number
+  active_study_plan?: any
+}
+
+export interface Recommendation {
+  recommendation_id: string
+  rec_type: string
+  topic_slug: string | null
+  subject: string | null
+  difficulty: number | null
+  reason: string
+  priority: number
+  generated_at: string
+  confidence: string
+}
+
+export interface Mistake {
+  question_id: string
+  attempt_id: string
+  answered_at: string
+  student_response: string | null
+  correct_answer: string | null
+  time_spent_seconds: number | null
+  reviewed: boolean
+}
+
+export async function getAnalytics(token?: string): Promise<AnalyticsData> {
+  return get('/api/analytics', token ? { authorization: `Bearer ${token}` } : undefined)
+}
+
+export async function getRecommendations(token?: string): Promise<{ recommendations: Recommendation[] }> {
+  return get('/api/recommendations', token ? { authorization: `Bearer ${token}` } : undefined)
+}
+
+export async function getMistakes(
+  params: { reviewed?: boolean; limit?: number } = {},
+  token?: string
+): Promise<{ mistakes: Mistake[] }> {
+  const query = new URLSearchParams()
+  if (params.reviewed !== undefined) query.set('reviewed', String(params.reviewed))
+  if (params.limit) query.set('limit', String(params.limit))
+  const qs = query.toString()
+  return get(`/api/mistakes${qs ? '?' + qs : ''}`, token ? { authorization: `Bearer ${token}` } : undefined)
+}
+
+// ============================================================================
+// Test generation
+// ============================================================================
+
+export interface TestGenerationConfig {
+  test_type: 'full_mock' | 'chapter' | 'topic' | 'weak_topics'
+  subjects?: string[]
+  topics?: string[]
+  difficulties?: number[]
+  question_count?: number
+  time_limit_minutes?: number
+  use_weak_topics?: boolean
+}
+
+export interface GeneratedTest {
+  attempt_id: string
+  question_count: number
+  time_limit_minutes: number
+  subjects?: string[]
+  topics?: string[]
+  max_score?: number
+}
+
+export async function generateTest(config: TestGenerationConfig, token?: string): Promise<GeneratedTest> {
+  return post('/api/test/generate', config, token)
+}
+
 export type BankStats = {
   papers: number
   questions: number
@@ -53,6 +142,7 @@ export type PracticeStartResult = {
   // Present only when the attempt is recorded server-side (Supabase mode).
   attempt_id?: string
   ungraded?: boolean
+  time_limit_minutes?: number
 }
 
 export type PracticeQuestion = {
@@ -90,6 +180,19 @@ export type ReviewSummary = {
   audit_entries: number
 }
 
+export type Question = {
+  question_id: string
+  question_number?: number | null
+  subject: string
+  question_text: string
+  options: string[] | null
+  answer?: string | null
+  answer_source?: string | null
+  source_id?: string | null
+  year?: number | null
+  difficulty?: number | null
+}
+
 export const api = {
   bankStats: () => get<BankStats>('/api/bank/stats'),
   practiceStart: (subject: string, count: number, token?: string) =>
@@ -111,4 +214,8 @@ export const api = {
     post<{ item: ReviewItem }>('/api/admin/review/status', { question_id, action }, token),
   adminVerifyKey: (token: string, question_id: string, answer: string, source: string) =>
     post<{ item: ReviewItem }>('/api/admin/review/verify-key', { question_id, answer, source }, token),
+
+  // Student analytics and recommendations
+  getAnalytics: () => get<AnalyticsData>('/api/analytics'),
+  getRecommendations: () => get<{ recommendations: Recommendation[] }>('/api/recommendations'),
 }

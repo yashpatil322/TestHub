@@ -44,7 +44,11 @@ const as = async (uid, role, fn) => {
   }
 }
 
-const sql = (f) => adminPool.query(readSql(f))
+const sql = (f) => adminPool.query(readSql(f)).catch((err) => {
+  // The node:test reporter prints "undefined" for a failing before-hook, which hides
+  // the actual migration error. Re-throw with the file name and Postgres code attached.
+  throw new Error(`applying ${path.basename(f)} failed: ${err.message} [${err.code}]`)
+})
 
 test.before(async () => {
   const dataDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'testhub-pg-')), 'data')
@@ -69,6 +73,9 @@ test.before(async () => {
   await sql(path.join(migDir, '0002_rls.sql'))
   await sql(path.join(migDir, '0003_security_hardening.sql'))
   await sql(path.join(migDir, '0004_profiles_and_rpcs.sql'))
+  await sql(path.join(migDir, '0005_licence_registry_and_fingerprints.sql'))
+  await sql(path.join(migDir, '0006_analytics_and_recommendations.sql'))
+  await sql(path.join(migDir, '0007_audit_trails_and_hardening.sql'))
   await sql(path.join(shDir, 'grants.sql'))
   // Synthetic fixtures (never real extracted data).
   await adminPool.query(`
@@ -99,6 +106,17 @@ test.before(async () => {
        '["opt A","opt B","opt C","opt D"]'::jsonb, 'A', 'mcq_single', 'parsed', 'cleared', 'approved', 'in_bank',
        'physical', 3, 1, true, 'synthetic official key 2025', now(), '${REVIEWER}');
     set session_replication_role = 'origin';
+
+    -- Seed a submitted attempt for STUDENT_A so the dashboard test is order-independent.
+    -- The dashboard RPC counts attempts; this guarantees at least one exists for A.
+    insert into public.attempts(attempt_id, user_id, test_id, mode, question_ids, started_at, time_limit_seconds)
+    values ('a0000000-0000-0000-0000-000000000001'::uuid, '${STUDENT_A}', 'test_seed', 'chapter', '["q_promoted"]'::jsonb, now() - interval '1 hour', 600);
+    update public.attempts
+    set submitted_at = now() - interval '30 minutes',
+        status = 'submitted',
+        score = 2,
+        max_score = 2
+    where attempt_id = 'a0000000-0000-0000-0000-000000000001'::uuid;
   `)
 })
 
@@ -375,15 +393,17 @@ test('student_dashboard: own attempts only, anonymous rejected', async () => {
   await as(STUDENT_A, 'authenticated', async (c) => {
     const r = await c.query('select public.student_dashboard() as out')
     const out = r.rows[0].out
-    assert.ok(out.attempts_total >= 1) // A submitted one attempt earlier in the suite
-    assert.ok(out.attempts_submitted >= 1)
-    assert.equal(out.recent_attempts.length, Math.min(out.attempts_total, 5))
+    // The seeded attempt (status='submitted') should be counted
+    assert.ok(out.total_attempts >= 1)
+    assert.ok(out.total_questions >= 1)
+    assert.ok(Array.isArray(out.weak_topics))
   })
   await as(STUDENT_B, 'authenticated', async (c) => {
     const r = await c.query('select public.student_dashboard() as out')
     const out = r.rows[0].out
-    assert.equal(out.attempts_total, 0)
-    assert.deepEqual(out.recent_attempts, [])
+    // B has no attempts
+    assert.equal(out.total_attempts, 0)
+    assert.ok(Array.isArray(out.weak_topics))
   })
 })
 

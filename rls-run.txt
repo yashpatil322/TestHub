@@ -1,0 +1,52 @@
+✔ anon cannot select questions at all (13477.7357ms)
+✔ student cannot select answer, raw_text or unverified columns (column grant) (113.4578ms)
+✔ student sees only promoted gated question, not staged one (80.6855ms)
+✔ student cannot read sources (reviewer-only) (75.0984ms)
+✔ student cannot write questions or attempts directly (105.3189ms)
+✔ student cannot self-grant reviewer role or write role tables (92.4567ms)
+✔ start_attempt for anonymous rejected; student gets only gated question ids (199.0201ms)
+✔ student cannot start attempt when bank empty for subject (112.7466ms)
+✔ submit_attempt cross-user denied; own attempt scores from verified key (519.4803ms)
+✔ submit_attempt rejects question ids outside the attempt (181.4223ms)
+✔ promotion gate blocks in_bank without verified key; unverified staged question cannot promote (8.8779ms)
+✔ review_promote requires approved + key; reviewer can verify key then promote (195.2478ms)
+✔ non-reviewer cannot call review RPCs (102.8378ms)
+✔ reviewer raw_text update impossible; audit rows written (120.2027ms)
+✔ students cannot read audit log (reviewer-only) (73.7934ms)
+✔ join_batch requires valid code; no arbitrary self-insert (333.0636ms)
+✔ question with cleared question but unverified source stays hidden even after promote attempt (84.2737ms)
+✔ handle_new_user trigger provisions a profile from auth.users metadata (234.7855ms)
+✔ consents: whitelist + granted-only insert; withdrawal allowed; other students invisible (243.122ms)
+✔ bank_stats: honest aggregate shape, works for anon (landing page) (76.9411ms)
+✖ student_dashboard: own attempts only, anonymous rejected (198.3112ms)
+✔ review_summary: reviewer-only; shape matches UI contract (199.0803ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 21
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17697.0947
+
+✖ failing tests:
+
+test at supabase\tests\rls.test.mjs:387:1
+✖ student_dashboard: own attempts only, anonymous rejected (198.3112ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(out.attempts_total >= 1)
+  
+      at file:///C:/Users/DELL/Desktop/testhub/supabase/tests/rls.test.mjs:396:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async as (file:///C:/Users/DELL/Desktop/testhub/supabase/tests/rls.test.mjs:39:12)
+      at async TestContext.<anonymous> (file:///C:/Users/DELL/Desktop/testhub/supabase/tests/rls.test.mjs:393:3)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

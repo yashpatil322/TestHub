@@ -1,0 +1,290 @@
+{
+  "started_at": "2027-01-01T08:17:58.539673Z",
+  "subjects": [
+    "Chemistry"
+  ],
+  "results": [
+    {
+      "source_file": "Alcohol, Phenols and Ethers.pdf",
+      "status": "success",
+      "total_questions": 289,
+      "with_answers": 289,
+      "with_text_options": 286,
+      "output_file": "output\\questions\\Chemistry\\Alcohol, Phenols and Ethers.jsonl"
+    },
+    {
+      "source_file": "Aldehyde and Ketone.pdf",
+      "status": "success",
+      "total_questions": 233,
+      "with_answers": 233,
+      "with_text_options": 230,
+      "output_file": "output\\questions\\Chemistry\\Aldehyde and Ketone.jsonl"
+    },
+    {
+      "source_file": "Atomic Structure.pdf",
+      "status": "success",
+      "total_questions": 119,
+      "with_answers": 119,
+      "with_text_options": 117,
+      "output_file": "output\\questions\\Chemistry\\Atomic Structure.jsonl"
+    },
+    {
+      "source_file": "Biomolecules.pdf",
+      "status": "success",
+      "total_questions": 261,
+      "with_answers": 261,
+      "with_text_options": 261,
+      "output_file": "output\\questions\\Chemistry\\Biomolecules.jsonl"
+    },
+    {
+      "source_file": "Carboxylic Acids and Its Derivatives.pdf",
+      "status": "success",
+      "total_questions": 124,
+      "with_answers": 124,
+      "with_text_options": 124,
+      "output_file": "output\\questions\\Chemistry\\Carboxylic Acids and Its Derivatives.jsonl"
+    },
+    {
+      "source_file": "Chemical Bonding and Molecular Structure.pdf",
+      "status": "success",
+      "total_questions": 205,
+      "with_answers": 205,
+      "with_text_options": 204,
+      "output_file": "output\\questions\\Chemistry\\Chemical Bonding and Molecular Structure.jsonl"
+    },
+    {
+      "source_file": "Chemical Equilibrium.pdf",
+      "status": "success",
+      "total_questions": 1,
+      "with_answers": 1,
+      "with_text_options": 1,
+      "output_file": "output\\questions\\Chemistry\\Chemical Equilibrium.jsonl"
+    },
+    {
+      "source_file": "Chemical Kinetics.pdf",
+      "status": "success",
+      "total_questions": 327,
+      "with_answers": 327,
+      "with_text_options": 324,
+      "output_file": "output\\questions\\Chemistry\\Chemical Kinetics.jsonl"
+    },
+    {
+      "source_file": "Chemistry in Everyday Life.pdf",
+      "status": "success",
+      "total_questions": 87,
+      "with_answers": 87,
+      "with_text_options": 87,
+      "output_file": "output\\questions\\Chemistry\\Chemistry in Everyday Life.jsonl"
+    },
+    {
+      "source_file": "Compounds Containing Nitrogen.pdf",
+      "status": "success",
+      "total_questions": 220,
+      "with_answers": 220,
+      "with_text_options": 214,
+      "output_file": "output\\questions\\Chemistry\\Compounds Containing Nitrogen.jsonl"
+    },
+    {
+      "source_file": "Coordination Compounds.pdf",
+      "status": "success",
+      "total_questions": 233,
+      "with_answers": 233,
+      "with_text_options": 202,
+      "output_file": "output\\questions\\Chemistry\\Coordination Compounds.jsonl"
+    },
+    {
+      "source_file": "d and f Block Elements.pdf",
+      "status": "success",
+      "total_questions": 211,
+      "with_answers": 211,
+      "with_text_options": 207,
+      "output_file": "output\\questions\\Chemistry\\d and f Block Elements.jsonl"
+    },
+    {
+      "source_file": "Electrochemistry.pdf",
+      "status": "success",
+      "total_questions": 336,
+      "with_answers": 336,
+      "with_text_options": 328,
+      "output_file": "output\\questions\\Chemistry\\Electrochemistry.jsonl"
+    },
+    {
+      "source_file": "Environmental Chemistry.pdf",
+      "status": "success",
+      "total_questions": 54,
+      "with_answers": 54,
+      "with_text_options": 54,
+      "output_file": "output\\questions\\Chemistry\\Environmental Chemistry.jsonl"
+    },
+    {
+      "source_file": "General Organic Chemistry.pdf",
+      "status": "success",
+      "total_questions": 64,
+      "with_answers": 64,
+      "with_text_options": 63,
+      "output_file": "output\\questions\\Chemistry\\General Organic Chemistry.jsonl"
+    },
+    {
+      "source_file": "Haloalkanes and Haloarenes.pdf",
+      "status": "success",
+      "total_questions": 255,
+      "with_answers": 255,
+      "with_text_options": 253,
+      "output_file": "output\\questions\\Chemistry\\Haloalkanes and Haloarenes.jsonl"
+    },
+    {
+      "source_file": "Hydrocarbons.pdf",
+      "status": "success",
+      "total_questions": 176,
+      "with_answers": 176,
+      "with_text_options": 176,
+      "output_file": "output\\questions\\Chemistry\\Hydrocarbons.jsonl"
+    },
+    {
+      "source_file": "Hydrogen and It's Compounds.pdf",
+      "status": "success",
+      "total_questions": 31,
+      "with_answers": 31,
+      "with_text_options": 31,
+      "output_file": "output\\questions\\Chemistry\\Hydrogen and It's Compounds.jsonl"
+    },
+    {
+      "source_file": "Ionic Equilibrium.pdf",
+      "status": "success",
+      "total_questions": 299,
+      "with_answers": 299,
+      "with_text_options": 297,
+      "output_file": "output\\questions\\Chemistry\\Ionic Equilibrium.jsonl"
+    },
+    {
+      "source_file": "Isomerism.pdf",
+      "status": "success",
+      "total_questions": 92,
+      "with_answers": 92,
+      "with_text_options": 92,
+      "output_file": "output\\questions\\Chemistry\\Isomerism.jsonl"
+    },
+    {
+      "source_file": "IUPAC Nomenclatures.pdf",
+      "status": "success",
+      "total_questions": 131,
+      "with_answers": 131,
+      "with_text_options": 130,
+      "output_file": "output\\questions\\Chemistry\\IUPAC Nomenclatures.jsonl"
+    },
+    {
+      "source_file": "Liquid Solution.pdf",
+      "status": "success",
+      "total_questions": 329,
+      "with_answers": 329,
+      "with_text_options": 328,
+      "output_file": "output\\questions\\Chemistry\\Liquid Solution.jsonl"
+    },
+    {
+      "source_file": "Metallurgy.pdf",
+      "status": "success",
+      "total_questions": 71,
+      "with_answers": 71,
+      "with_text_options": 71,
+      "output_file": "output\\questions\\Chemistry\\Metallurgy.jsonl"
+    },
+    {
+      "source_file": "Nuclear Chemistry.pdf",
+      "status": "success",
+      "total_questions": 23,
+      "with_answers": 23,
+      "with_text_options": 23,
+      "output_file": "output\\questions\\Chemistry\\Nuclear Chemistry.jsonl"
+    },
+    {
+      "source_file": "p-Block Elements.pdf",
+      "status": "success",
+      "total_questions": 170,
+      "with_answers": 170,
+      "with_text_options": 167,
+      "output_file": "output\\questions\\Chemistry\\p-Block Elements.jsonl"
+    },
+    {
+      "source_file": "Periodic Table and Periodicity.pdf",
+      "status": "success",
+      "total_questions": 60,
+      "with_answers": 60,
+      "with_text_options": 60,
+      "output_file": "output\\questions\\Chemistry\\Periodic Table and Periodicity.jsonl"
+    },
+    {
+      "source_file": "Polymers.pdf",
+      "status": "success",
+      "total_questions": 247,
+      "with_answers": 247,
+      "with_text_options": 246,
+      "output_file": "output\\questions\\Chemistry\\Polymers.jsonl"
+    },
+    {
+      "source_file": "Practical Organic Chemistry.pdf",
+      "status": "success",
+      "total_questions": 5,
+      "with_answers": 5,
+      "with_text_options": 5,
+      "output_file": "output\\questions\\Chemistry\\Practical Organic Chemistry.jsonl"
+    },
+    {
+      "source_file": "Redox Reactions.pdf",
+      "status": "success",
+      "total_questions": 120,
+      "with_answers": 120,
+      "with_text_options": 115,
+      "output_file": "output\\questions\\Chemistry\\Redox Reactions.jsonl"
+    },
+    {
+      "source_file": "s-Block Elements.pdf",
+      "status": "success",
+      "total_questions": 77,
+      "with_answers": 77,
+      "with_text_options": 75,
+      "output_file": "output\\questions\\Chemistry\\s-Block Elements.jsonl"
+    },
+    {
+      "source_file": "Solid State.pdf",
+      "status": "success",
+      "total_questions": 331,
+      "with_answers": 331,
+      "with_text_options": 331,
+      "output_file": "output\\questions\\Chemistry\\Solid State.jsonl"
+    },
+    {
+      "source_file": "Some Basic Concepts of Chemistry.pdf",
+      "status": "success",
+      "total_questions": 156,
+      "with_answers": 156,
+      "with_text_options": 156,
+      "output_file": "output\\questions\\Chemistry\\Some Basic Concepts of Chemistry.jsonl"
+    },
+    {
+      "source_file": "States of Matter.pdf",
+      "status": "success",
+      "total_questions": 100,
+      "with_answers": 100,
+      "with_text_options": 99,
+      "output_file": "output\\questions\\Chemistry\\States of Matter.jsonl"
+    },
+    {
+      "source_file": "Surface Chemistry.pdf",
+      "status": "success",
+      "total_questions": 123,
+      "with_answers": 123,
+      "with_text_options": 122,
+      "output_file": "output\\questions\\Chemistry\\Surface Chemistry.jsonl"
+    },
+    {
+      "source_file": "Thermodynamics.pdf",
+      "status": "success",
+      "total_questions": 355,
+      "with_answers": 355,
+      "with_text_options": 351,
+      "output_file": "output\\questions\\Chemistry\\Thermodynamics.jsonl"
+    }
+  ],
+  "completed_at": "2027-01-01T08:18:24.300774Z",
+  "total_processed": 35
+}
