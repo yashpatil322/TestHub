@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type PracticeQuestion, type PracticeSubmitResult } from '../lib/api'
-
-
+import { useAuth } from '../lib/auth-context'
 
 type Subject = 'Physics' | 'Chemistry' | 'Mathematics' | 'Biology'
 
@@ -11,6 +10,9 @@ const COUNTS = [5, 10] as const
 type SubmitResult = PracticeSubmitResult
 
 export function Practice() {
+  const { session } = useAuth()
+  const token = session?.access_token
+  const [attemptId, setAttemptId] = useState<string | null>(null)
   const [subject, setSubject] = useState<Subject>('Physics')
   const [count, setCount] = useState<(typeof COUNTS)[number]>(5)
   const [questions, setQuestions] = useState<PracticeQuestion[]>([])
@@ -33,10 +35,12 @@ export function Practice() {
     setError(null)
     setResult(null)
     setAnswers({})
-    api.practiceStart(subject, count)
+    setAttemptId(null)
+    api.practiceStart(subject, count, token)
       .then((d) => {
         setQuestions(Array.isArray(d.questions) ? d.questions : [])
         setNote(typeof d.note === 'string' ? d.note : null)
+        setAttemptId(typeof d.attempt_id === 'string' ? d.attempt_id : null)
         setStartedAt(Date.now())
         setStatus('ready')
       })
@@ -45,7 +49,8 @@ export function Practice() {
 
   const submit = () => {
     setStatus('submitting')
-    api.practiceSubmit(answers)
+    // practiceSubmit sends answers; the attempt_id tells the server which attempt to grade.
+    api.practiceSubmit(answers, token, attemptId)
       .then((d) => { setResult(d); setStatus('done') })
       .catch((e) => { setError(String(e.message || e)); setStatus('ready') })
   }

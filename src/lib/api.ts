@@ -38,7 +38,22 @@ export type BankStats = {
   licenceStatus: string
 }
 
-export type PracticeSubmitResult = { graded: boolean; reason: string; received: number }
+export type PracticeSubmitResult = {
+  graded: boolean
+  reason?: string
+  received: number
+  score?: number
+  max_score?: number
+}
+
+export type PracticeStartResult = {
+  questions: PracticeQuestion[]
+  note: string
+  review_status: string
+  // Present only when the attempt is recorded server-side (Supabase mode).
+  attempt_id?: string
+  ungraded?: boolean
+}
 
 export type PracticeQuestion = {
   question_id: string
@@ -77,10 +92,10 @@ export type ReviewSummary = {
 
 export const api = {
   bankStats: () => get<BankStats>('/api/bank/stats'),
-  practiceStart: (subject: string, count: number) =>
-    post<{ questions: PracticeQuestion[]; note: string; review_status: string }>('/api/practice/start', { subject, count }),
-  practiceSubmit: (answers: Record<string, string>) =>
-    post<PracticeSubmitResult>('/api/practice/submit', { answers }),
+  practiceStart: (subject: string, count: number, token?: string) =>
+    post<PracticeStartResult>('/api/practice/start', { subject, count }, token),
+  practiceSubmit: (answers: Record<string, string>, token?: string, attemptId?: string | null) =>
+    post<PracticeSubmitResult>('/api/practice/submit', { answers, attempt_id: attemptId ?? undefined }, token),
 
   // Admin review queue — token comes from the user's own input (held in memory only, never bundled).
   adminList: (token: string, params: { status?: string; subject?: string; limit?: number; offset?: number } = {}) => {

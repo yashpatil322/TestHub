@@ -1,3 +1,5 @@
+import { useState, useEffect } from 'react'
+import { AuthProvider } from './lib/auth-context'
 import { Navbar } from './components/Navbar'
 import { Hero } from './components/Hero'
 import { HowItWorks } from './components/HowItWorks'
@@ -7,13 +9,28 @@ import { Insights } from './components/Insights'
 import { Institutes } from './components/Institutes'
 import { Counselling } from './components/Counselling'
 import { Faq } from './components/Faq'
+import { Footer } from './components/Footer'
 import { BankStatus } from './components/BankStatus'
 import { Practice } from './components/Practice'
 import { AdminReview } from './components/AdminReview'
-import { Footer } from './components/Footer'
+import { LoginPage } from './pages/LoginPage'
+import { DashboardPage } from './pages/DashboardPage'
 
-export default function App() {
-  const hash = typeof window !== 'undefined' ? window.location.hash : ''
+function useHash(): string {
+  const [hash, setHash] = useState(() => window.location.hash)
+  useEffect(() => {
+    const onHashChange = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+  return hash
+}
+
+function Router() {
+  const hash = useHash()
+
+  if (hash.startsWith('#/login')) return <LoginPage />
+  if (hash.startsWith('#/dashboard')) return <DashboardPage />
   if (hash.startsWith('#/bank')) {
     return (
       <>
@@ -44,6 +61,7 @@ export default function App() {
       </>
     )
   }
+
   return (
     <>
       <a href="#how-it-works" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
@@ -62,5 +80,13 @@ export default function App() {
       </main>
       <Footer />
     </>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Router />
+    </AuthProvider>
   )
 }

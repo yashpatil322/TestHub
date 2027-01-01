@@ -1,5 +1,5 @@
 // Local RLS/migration tests on a real embedded Postgres (real binaries, local port, trust auth).
-// Applies shim -> 0001 -> 0002 -> 0003 -> grants, seeds synthetic fixtures, then exercises the
+// Applies shim -> 0001 -> 0002 -> 0003 -> 0004 -> grants, seeds synthetic fixtures, then exercises the
 // policy + RPC surface as anon, student A, student B, reviewer and admin.
 // This validates the migration as it exists in the repo; it does NOT touch any remote project.
 import test from 'node:test'
@@ -18,6 +18,7 @@ const shDir = path.join(root, 'supabase', 'tests')
 const STUDENT_A = '11111111-1111-4111-8111-111111111111'
 const STUDENT_B = '22222222-2222-4222-8222-222222222222'
 const REVIEWER  = '33333333-3333-4333-8333-333333333333'
+const STUDENT_C = '44444444-4444-4444-8444-444444444444' // inserted via trigger path
 
 let pgServer, basePort = 55990 + (process.pid % 1000)
 let adminPool
@@ -67,6 +68,7 @@ test.before(async () => {
   await sql(path.join(migDir, '0001_core.sql'))
   await sql(path.join(migDir, '0002_rls.sql'))
   await sql(path.join(migDir, '0003_security_hardening.sql'))
+  await sql(path.join(migDir, '0004_profiles_and_rpcs.sql'))
   await sql(path.join(shDir, 'grants.sql'))
   // Synthetic fixtures (never real extracted data).
   await adminPool.query(`
@@ -292,5 +294,110 @@ test('question with cleared question but unverified source stays hidden even aft
   await as(STUDENT_A, 'authenticated', async (c) => {
     const r = await c.query("select question_id from public.questions where question_id = 'q_cleared_source_unverified_key'")
     assert.equal(r.rows.length, 0)
+  })
+})
+
+// ---------- 6. 0004: profiles, consents, RPCs ----------
+test('handle_new_user trigger provisions a profile from auth.users metadata', async () => {
+  // New user arrives via the trigger path with metadata.
+  await adminPool.query(`
+    insert into auth.users(id, email, raw_user_meta_data, raw_app_meta_data) values
+      ('${STUDENT_C}', 'synthetic-c@example.com',
+       '{"name": "Synthetic C", "picture": "https://example.com/a.png"}'::jsonb,
+       '{"provider": "email"}'::jsonb);
+  `)
+  await as(STUDENT_C, 'authenticated', async (c) => {
+    const r = await c.query('select display_name, provider from public.profiles where user_id = $1', [STUDENT_C])
+    assert.equal(r.rows.length, 1)
+    assert.equal(r.rows[0].display_name, 'Synthetic C')
+    assert.equal(r.rows[0].provider, 'email')
+  })
+  // Other users cannot read C's profile (own-row policy).
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    const r = await c.query("select count(*)::int n from public.profiles where user_id = $1", [STUDENT_C])
+    assert.equal(r.rows[0].n, 0)
+  })
+  // Students cannot insert their own profile row (no insert policy).
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    await assert.rejects(() => c.query("insert into public.profiles(user_id) values ($1)", [STUDENT_A]), /row-level security|permission denied/i)
+  })
+})
+
+test('consents: whitelist + granted-only insert; withdrawal allowed; other students invisible', async () => {
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    // Allowed purpose + granted status.
+    await c.query("insert into public.consents(user_id, purpose, status) values ($1, 'product_updates', 'granted')", [STUDENT_A])
+    // Rejected: purpose outside whitelist.
+    await assert.rejects(() => c.query("insert into public.consents(user_id, purpose, status) values ($1, 'newsletter_spyware', 'granted')", [STUDENT_A]), /row-level security|policy/i)
+    // Rejected: withdrawn rows cannot be created directly (only updated to withdrawn).
+    await assert.rejects(() => c.query("insert into public.consents(user_id, purpose, status) values ($1, 'analytics', 'withdrawn')", [STUDENT_A]), /row-level security|policy/i)
+  })
+  // Withdrawal via update is allowed (status must stay 'withdrawn').
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    await c.query("update public.consents set status = 'withdrawn', withdrawn_at = now() where user_id = $1 and purpose = 'product_updates'", [STUDENT_A])
+    const r = await c.query("select status from public.consents where user_id = $1", [STUDENT_A])
+    assert.equal(r.rows.length, 1)
+    assert.equal(r.rows[0].status, 'withdrawn')
+  })
+  // Student B cannot see A's consent row.
+  await as(STUDENT_B, 'authenticated', async (c) => {
+    const r = await c.query("select count(*)::int n from public.consents where user_id = $1", [STUDENT_A])
+    assert.equal(r.rows[0].n, 0)
+  })
+})
+
+test('bank_stats: honest aggregate shape, works for anon (landing page)', async () => {
+  await as(null, 'anon', async (c) => {
+    const r = await c.query('select public.bank_stats() as out')
+    const out = r.rows[0].out
+    assert.equal(typeof out.papers, 'number')
+    assert.ok(out.papers >= 2)
+    assert.ok(out.questions >= 3)
+    assert.equal(typeof out.optionCoverage, 'number')
+    assert.ok(Array.isArray(out.bySubject) && out.bySubject.length > 0)
+    assert.ok(Array.isArray(out.byYear))
+    // By this point in the suite the reviewer has approved + promoted q_staged,
+    // so all fixture questions are approved and licence-cleared.
+    assert.equal(out.reviewStatus, 'approved')
+    assert.equal(out.licenceStatus, 'cleared')
+    // No leakage: stats must not carry question text or answers.
+    assert.equal(JSON.stringify(out).includes('question_text'), false)
+    assert.equal(JSON.stringify(out).includes('"answer"'), false)
+  })
+})
+
+test('student_dashboard: own attempts only, anonymous rejected', async () => {
+  await as(null, 'anon', async (c) => {
+    // anon has no EXECUTE grant (revoked in 0004); Postgres denies before the
+    // function body can run, so the failure is a privilege error, not an exception.
+    await assert.rejects(() => c.query('select public.student_dashboard()'), /permission denied for function student_dashboard/)
+  })
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    const r = await c.query('select public.student_dashboard() as out')
+    const out = r.rows[0].out
+    assert.ok(out.attempts_total >= 1) // A submitted one attempt earlier in the suite
+    assert.ok(out.attempts_submitted >= 1)
+    assert.equal(out.recent_attempts.length, Math.min(out.attempts_total, 5))
+  })
+  await as(STUDENT_B, 'authenticated', async (c) => {
+    const r = await c.query('select public.student_dashboard() as out')
+    const out = r.rows[0].out
+    assert.equal(out.attempts_total, 0)
+    assert.deepEqual(out.recent_attempts, [])
+  })
+})
+
+test('review_summary: reviewer-only; shape matches UI contract', async () => {
+  await as(STUDENT_A, 'authenticated', async (c) => {
+    await assert.rejects(() => c.query('select public.review_summary()'), /not authorized/)
+  })
+  await as(REVIEWER, 'authenticated', async (c) => {
+    const r = await c.query('select public.review_summary() as out')
+    const out = r.rows[0].out
+    for (const k of ['reviewed', 'approved', 'rejected', 'promoted', 'keys_verified', 'audit_entries']) {
+      assert.equal(typeof out[k], 'number', `${k} missing from review_summary`)
+    }
+    assert.ok(out.keys_verified >= 2) // q_promoted + q_staged both verified by suite end
+    assert.ok(out.audit_entries >= 1) // reviewer RPC edits wrote audit rows
   })
 })

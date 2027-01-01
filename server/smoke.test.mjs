@@ -57,7 +57,9 @@ test.after(() => { child?.kill() })
 test('health responds ok', async () => {
   const r = await fetch(`${BASE}/api/health`)
   assert.equal(r.status, 200)
-  assert.deepEqual(await r.json(), { ok: true })
+  const body = await r.json()
+  assert.equal(body.ok, true)
+  assert.ok(['sqlite', 'supabase'].includes(body.mode))
 })
 
 test('bank stats are real counts, flagged unverified', async () => {
@@ -80,7 +82,7 @@ test('practice start returns flagged, unverified questions', async () => {
   assert.equal(r.status, 200)
   const body = await r.json()
   assert.equal(body.review_status, 'needs_review')
-  assert.ok(body.note.toLowerCase().includes('no answer key'))
+  assert.ok(body.note.toLowerCase().includes('unverified'))
   assert.ok(Array.isArray(body.questions))
 })
 

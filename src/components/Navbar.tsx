@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Logo } from './Logo'
+import { useAuth } from '../lib/auth-context'
 
 const LINKS = [
   { label: 'Tests', href: '#how-it-works' },
@@ -10,6 +11,7 @@ const LINKS = [
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
+  const { user, loading, signOut } = useAuth()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
@@ -23,6 +25,12 @@ export function Navbar() {
       document.body.style.overflow = ''
     }
   }, [open])
+
+  const handleSignOut = async () => {
+    setOpen(false)
+    await signOut()
+    window.location.hash = '#/login'
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md">
@@ -43,19 +51,42 @@ export function Navbar() {
             </a>
           ))}
         </nav>
+
         <div className="hidden lg:flex items-center gap-3">
-          <a
-            href="#login-note"
-            className="rounded-md px-4 py-2 text-sm font-semibold text-ink border border-line-strong hover:border-ink transition-colors"
-          >
-            Login
-          </a>
-          <a
-            href="#pricing"
-            className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-accent-deep transition-colors"
-          >
-            Get Started
-          </a>
+          {loading ? (
+            <span className="text-sm text-ink-faint">…</span>
+          ) : user ? (
+            <>
+              <a
+                href="#/dashboard"
+                className="rounded-md px-4 py-2 text-sm font-semibold text-ink border border-line-strong hover:border-ink transition-colors"
+              >
+                Dashboard
+              </a>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-accent-deep transition-colors"
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              <a
+                href="#/login"
+                className="rounded-md px-4 py-2 text-sm font-semibold text-ink border border-line-strong hover:border-ink transition-colors"
+              >
+                Sign in
+              </a>
+              <a
+                href="#/login"
+                className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-accent-deep transition-colors"
+              >
+                Get Started
+              </a>
+            </>
+          )}
         </div>
 
         {/* Mobile toggle */}
@@ -102,25 +133,42 @@ export function Navbar() {
               ))}
             </ul>
             <div className="flex flex-col gap-3 pt-5">
-              <a
-                href="#pricing"
-                onClick={() => setOpen(false)}
-                className="rounded-md bg-ink px-4 py-3 text-center text-sm font-semibold text-paper"
-              >
-                Get Started
-              </a>
-              <a
-                href="#login-note"
-                onClick={() => setOpen(false)}
-                className="rounded-md border border-line-strong px-4 py-3 text-center text-sm font-semibold text-ink"
-              >
-                Login
-              </a>
+              {user ? (
+                <>
+                  <a
+                    href="#/dashboard"
+                    onClick={() => setOpen(false)}
+                    className="rounded-md bg-ink px-4 py-3 text-center text-sm font-semibold text-paper"
+                  >
+                    Dashboard
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="rounded-md border border-line-strong px-4 py-3 text-center text-sm font-semibold text-ink"
+                  >
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <a
+                    href="#/login"
+                    onClick={() => setOpen(false)}
+                    className="rounded-md bg-ink px-4 py-3 text-center text-sm font-semibold text-paper"
+                  >
+                    Get Started
+                  </a>
+                  <a
+                    href="#/login"
+                    onClick={() => setOpen(false)}
+                    className="rounded-md border border-line-strong px-4 py-3 text-center text-sm font-semibold text-ink"
+                  >
+                    Sign in
+                  </a>
+                </>
+              )}
             </div>
-            <p className="pt-4 text-xs leading-relaxed text-ink-faint">
-              TestHub accounts open at launch. Login will be available once the platform goes live — no accounts
-              or passwords are created on this page.
-            </p>
           </nav>
         </div>
       )}
